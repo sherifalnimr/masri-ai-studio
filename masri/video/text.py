@@ -2,6 +2,7 @@
 
 Uses HarfBuzz directly so the result is the same on every computer.
 """
+import io
 import re
 from functools import lru_cache
 from pathlib import Path
@@ -20,7 +21,7 @@ _LTR = re.compile(r"[A-Za-z0-9٠-٩](?:[A-Za-z0-9٠-٩ .,:/%+\-_@&'$€]*[A-Za-z
 class Font:
     def __init__(self, name, size, weight):
         path = str(FONTS / name)
-        self.face = freetype.Face(path)
+        self.face = freetype.Face(io.BytesIO(Path(path).read_bytes()))  # it cannot open Arabic folder names on Windows
         self.face.set_pixel_sizes(0, size)
         axes = [a.tag for a in self.face.get_variation_info().axes]
         self.face.set_var_design_coords([weight if a == "wght" else 0 for a in axes])
