@@ -1,0 +1,51 @@
+name: Mac install test
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  install:
+    runs-on: macos-15
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the DMG
+        run: bash tools/make_dmg.sh
+      - name: Install from the DMG, as a user would
+        run: |
+          hdiutil attach -quiet -readonly -mountpoint /tmp/masri Masri-AI-Studio.dmg
+          ls -la /tmp/masri
+          "/tmp/masri/Install Masri AI Studio.command" < /dev/null
+          hdiutil detach -quiet /tmp/masri
+      - name: Run the tests with the installed copy
+        run: |
+          P="$HOME/Library/Application Support/MasriAIStudio/program"
+          "$P/uv" pip install --python "$P/env/bin/python" "pytest>=8"
+          "$P/env/bin/python" -m pytest
+      - name: Make a real video with a real voice
+        run: |
+          P="$HOME/Library/Application Support/MasriAIStudio/program"
+          cd "$P/app" && "$P/env/bin/python" -X faulthandler "$GITHUB_WORKSPACE/tools/real_video.py"
+      - name: Open the app from its icon's start script
+        run: |
+          P="$HOME/Library/Application Support/MasriAIStudio/program"
+          plutil -lint "$HOME/Applications/Masri AI Studio.app/Contents/Info.plist"
+          "$P/Masri AI Studio.command" > app.log 2>&1 &
+          for i in $(seq 60); do curl -fs http://127.0.0.1:7860 > /dev/null && exit 0; sleep 2; done
+          cat app.log; exit 1
+      - name: Show the logs if something failed
+        if: failure()
+        run: tail -n 80 "$HOME/Library/Application Support/MasriAIStudio/logs/"*.log
+      - name: Keep the DMG
+        uses: actions/upload-artifact@v4
+        with:
+          name: Masri-AI-Studio
+          path: Masri-AI-Studio.dmg
+      - name: Publish the release
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" Masri-AI-Studio.dmg --title "Masri AI Studio ${GITHUB_REF_NAME#v}" --notes-file assets-mac/read-me-first.txt

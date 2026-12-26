@@ -1,0 +1,10 @@
+gradio==6.34.0
+numpy==2.4.6
+uharfbuzz==0.57.0
+freetype-py==2.5.1
+voicetut-tts==0.1.1
+omnivoice==0.2.1
+transformers==5.20.2
+torch==2.14.1
+torchaudio==2.11.1
+imageio-ffmpeg==0.8.2

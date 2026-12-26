@@ -1,0 +1,19 @@
+MASRI AI STUDIO
+
+1. Double-click "Install Masri AI Studio.command".
+2. macOS will block it, because the app is not registered with Apple.
+   Open System Settings > Privacy & Security, scroll down, press "Open Anyway", then confirm.
+3. A Terminal window installs the app and downloads the voices (about 3.5 GB in total).
+4. When it says Done, open Masri AI Studio from Spotlight.
+
+You need a Mac with an Apple chip (M1 or newer), macOS 14 or newer, and 8 GB of free space.
+Non-commercial use only: the voice model does not allow earning money from the videos.
+
+
+١. دوس مرتين على "Install Masri AI Studio.command".
+٢. الماك هيمنعه عشان البرنامج مش متسجل عند Apple.
+   افتح System Settings وبعدين Privacy & Security، انزل تحت ودوس "Open Anyway".
+٣. هتفتح نافذة Terminal تركّب البرنامج وتنزّل الأصوات (حوالي 3.5 جيجا).
+٤. لما يكتب Done، افتح Masri AI Studio من Spotlight.
+
+للاستخدام غير التجاري بس.
