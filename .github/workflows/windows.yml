@@ -1,0 +1,77 @@
+name: Windows install test
+on:
+  push:
+    branches: [main, windows]
+    tags: ["v*"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  install:
+    runs-on: windows-2022
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the setup program
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup --no-progress -y }
+          ./tools/make_setup.ps1
+      - name: Install with the setup program, in a folder with an Arabic name and a space
+        run: |
+          $base = "$env:RUNNER_TEMP\محمد علي"
+          $program = "$base\Programs\MasriAIStudio"
+          "PROGRAM=$program" >> $env:GITHUB_ENV
+          "PYTHONUTF8=1" >> $env:GITHUB_ENV
+          $p = Start-Process ./Masri-AI-Studio-Setup.exe -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', "/DIR=`"$program`"", "/LOG=`"$env:RUNNER_TEMP\setup.log`"" -Wait -PassThru
+          "LOCALAPPDATA=$base" >> $env:GITHUB_ENV
+          Write-Host "Setup ended with $($p.ExitCode)"
+          if ($p.ExitCode -ne 0) { Get-Content "$env:RUNNER_TEMP\setup.log" -Tail 60 }
+          Get-ChildItem $program
+          if ($p.ExitCode -ne 0 -or -not (Test-Path "$program\ready")) {
+            powershell -NoProfile -ExecutionPolicy Bypass -File "$program\install.ps1"; exit 1
+          }
+      - name: Check that Microsoft's runtime comes with the app
+        run: |
+          Set-Location "$env:PROGRAM\app"
+          & "$env:PROGRAM\env\Scripts\python.exe" "$env:GITHUB_WORKSPACE\tools\check_runtime.py"
+      - name: Run the tests with the installed copy
+        run: |
+          & "$env:PROGRAM\uv.exe" pip install --python "$env:PROGRAM\env\Scripts\python.exe" "pytest>=8"
+          & "$env:PROGRAM\env\Scripts\python.exe" -m pytest
+      - name: Make a real video with a real voice
+        run: |
+          Set-Location "$env:PROGRAM\app"
+          & "$env:PROGRAM\env\Scripts\python.exe" -X faulthandler "$env:GITHUB_WORKSPACE\tools\real_video.py"
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          Get-Content "$env:LOCALAPPDATA\MasriAIStudio\logs\masri.log"
+      - name: Open the app from its icon, twice
+        run: |
+          if (-not (Test-Path "$([Environment]::GetFolderPath('Programs'))\Masri AI Studio.lnk")) { throw 'No Start menu icon' }
+          $app = Start-Process cmd.exe -ArgumentList '/c', "`"`"$env:PROGRAM\start.cmd`" > `"$env:RUNNER_TEMP\app.log`" 2>&1`"" -PassThru
+          $ok = $false
+          foreach ($i in 1..60) { try { Invoke-WebRequest http://127.0.0.1:7860 -UseBasicParsing | Out-Null; $ok = $true; break } catch { Start-Sleep 2 } }
+          Get-Content "$env:RUNNER_TEMP\app.log"
+          if (-not $ok) { throw 'The page did not open' }
+          Start-Sleep 3
+          $second = cmd /c "`"$env:PROGRAM\start.cmd`"" | Out-String
+          Write-Host $second
+          if ($second -notmatch 'already open. http') { throw 'The second copy did not notice the first' }
+          taskkill /T /F /PID $app.Id
+      - name: Show the logs if something failed
+        if: failure()
+        run: Get-ChildItem "$env:LOCALAPPDATA\MasriAIStudio\logs\*.log" | ForEach-Object { "--- $_"; Get-Content $_ -Tail 80 }
+      - name: Uninstall, and keep the user's projects
+        run: |
+          Set-Location $env:GITHUB_WORKSPACE
+          Start-Process "$env:PROGRAM\unins000.exe" -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES' -Wait
+          Start-Sleep 10
+          if (Test-Path "$env:PROGRAM\env") { throw 'The program is still there' }
+          if (-not (Test-Path "$env:LOCALAPPDATA\MasriAIStudio\masriai.db")) { throw 'The projects were removed' }
+      - name: Keep the setup program
+        uses: actions/upload-artifact@v4
+        with:
+          name: Masri-AI-Studio-Setup
+          path: Masri-AI-Studio-Setup.exe

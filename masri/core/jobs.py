@@ -1,4 +1,4 @@
-"""Long work that keeps going when the page is closed or refreshed, and keeps the Mac awake meanwhile."""
+"""Long work that keeps going when the page is closed or refreshed, and keeps the computer awake meanwhile."""
 import logging
 import subprocess
 import sys
@@ -57,6 +57,9 @@ class Job:
         try:
             if sys.platform == "darwin":
                 awake = subprocess.Popen(["/usr/bin/caffeinate", "-i", "-m"])
+            elif sys.platform == "win32":
+                import ctypes  # ES_CONTINUOUS | ES_SYSTEM_REQUIRED; Windows forgets it when this thread ends
+                ctypes.windll.kernel32.SetThreadExecutionState(0x80000001)
             value = None
             for step in work:
                 if isinstance(step, tuple):

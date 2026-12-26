@@ -66,3 +66,19 @@ def test_stop_ends_a_recording_quickly_and_does_not_blame_the_mode(engine):
         engine.speak("slow", "Ahmed")
     assert time.time() - began < 5 and not voices._failed_file().exists()
     assert len(engine.speak("أهلا", "Ahmed")) == 24000
+
+
+def test_model_files_are_placed_without_symbolic_links_on_windows(tmp_path, monkeypatch):
+    from masri.voice import engine
+    monkeypatch.setattr(engine.sys, "platform", "win32")
+    source = tmp_path / "download"
+    (source / "part").mkdir(parents=True)
+    (source / "part" / "a.bin").write_bytes(b"one")
+    for _ in range(2):
+        engine._place(source, tmp_path / "model")
+    placed = tmp_path / "model" / "part" / "a.bin"
+    assert placed.samefile(source / "part" / "a.bin") and not placed.is_symlink()
+    (source / "part" / "a.bin").unlink()
+    (source / "part" / "a.bin").write_bytes(b"newer")
+    engine._place(source, tmp_path / "model")
+    assert placed.read_bytes() == b"newer"

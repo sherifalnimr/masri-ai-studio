@@ -15,6 +15,8 @@ def load(folder, mode):
     os.environ["PYTORCH_ENABLE_MPS_FALLBACK"] = "1"
     os.environ["HF_HUB_OFFLINE"] = "1"
     import torch
+    if mode == "cuda" and not torch.cuda.is_available():
+        sys.exit("This copy of the voice engine cannot use the graphics card.")
     from omnivoice.models.omnivoice import OmniVoice
     from voicetut_tts import VoiceTutTTS
     from voicetut_tts.speakers import SpeakerRegistry

@@ -1,5 +1,6 @@
 """Starts Masri AI Studio: python app.py"""
 import os
+import sys
 import webbrowser
 
 # Local-first: must be set before gradio is imported.
@@ -15,10 +16,13 @@ def only_copy():
     paths.data_dir().mkdir(parents=True, exist_ok=True)
     lock = open(paths.data_dir() / "app.lock", "a+", encoding="utf-8")
     try:
-        import fcntl
-        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-    except ImportError:  # Windows
-        pass
+        if sys.platform == "win32":
+            import msvcrt
+            lock.seek(1 << 20)  # far past the address, so the other copy can still read it
+            msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except OSError:
         lock.seek(0)
         address = lock.read().strip()

@@ -1,5 +1,6 @@
 import html
 import logging
+import os
 import sqlite3
 import subprocess
 import sys
@@ -279,7 +280,7 @@ def refresh_voices(current):
 
 def painter_view():
     """Which half of the AI tab to show: install, or draw."""
-    return gr.Column(visible=not painter.ready()), gr.Column(visible=painter.ready())
+    return gr.Column(visible=painter.supported() and not painter.ready()), gr.Column(visible=painter.ready())
 
 
 def easel_page(state, messages):
@@ -338,7 +339,7 @@ def open_folder():
     if sys.platform == "darwin":
         subprocess.Popen(["open", folder])
     elif sys.platform == "win32":
-        subprocess.Popen(["explorer", folder])
+        os.startfile(folder)
 
 
 def build():
@@ -399,7 +400,10 @@ def build():
                         gr.Markdown("الصور من Wikimedia Commons، وبتتحفظ في Pictures/MasriAIStudio. أسماء أصحابها بتتكتب "
                                     "في ملف مع الفيديو، حطها في وصف الفيديو لما تنشره.", rtl=True)
                       with gr.Tab("ارسم صورة بالذكاء الاصطناعي"):
-                        with gr.Column(visible=not painter.ready()) as setup:
+                        if not painter.supported():
+                            gr.Markdown("الرسم بالذكاء الاصطناعي شغال على أجهزة Mac بمعالج Apple بس. "
+                                        "استخدم الصور المجانية أو ارفع صورك.", rtl=True)
+                        with gr.Column(visible=painter.supported() and not painter.ready()) as setup:
                             gr.Markdown("بيرسم صور على جهازك من غير إنترنت، بعد ما يتركّب مرة واحدة. التنزيل حوالي 4 جيجا، "
                                         "وممكن ياخد ساعة أو أكتر حسب سرعة النت. لو وقف، دوس تاني وهيكمّل.", rtl=True)
                             install = gr.Button("ركّب صانع الصور (4 جيجا)")

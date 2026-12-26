@@ -80,7 +80,7 @@ def _encoder():
 
 
 def exports_dir():
-    return Path.home() / "Movies" / "MasriAIStudio"
+    return Path.home() / ("Videos" if sys.platform == "win32" else "Movies") / "MasriAIStudio"
 
 
 def _speak(text, voice, steps=BEST):
@@ -219,7 +219,7 @@ def produce(name, text, voice, style, quality="1080p", images=(), cancel=None, s
     frames = round(seconds * FPS)
     ctx = Context(size, images=images, levels=_levels(audio, rate, frames))
 
-    with tempfile.TemporaryDirectory(prefix="masri-") as folder:
+    with tempfile.TemporaryDirectory(prefix="masri-", ignore_cleanup_errors=True) as folder:
         work = Path(folder)
         _write_wav(work / "a.wav", audio, rate)
         (work / "s.srt").write_text(script.to_srt(scenes), encoding="utf-8")

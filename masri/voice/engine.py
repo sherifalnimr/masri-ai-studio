@@ -2,6 +2,7 @@
 import importlib.util
 import json
 import logging
+import os
 import platform
 import shutil
 import subprocess
@@ -61,6 +62,30 @@ class VoiceEngine:
     def speak(self, text: str, voice: str, steps: int) -> np.ndarray: ...
 
 
+def _place(source, link):
+    """Makes `source` also appear at `link` without taking more space."""
+    if sys.platform != "win32":
+        if link.is_symlink() and link.resolve() != source.resolve():
+            link.unlink()
+        if not link.exists():
+            link.symlink_to(source, target_is_directory=source.is_dir())
+        return
+    # Symbolic links need special rights on Windows, so files are hard-linked, or copied to another drive.
+    source = source.resolve()
+    if source.is_dir():
+        link.mkdir(exist_ok=True)
+        for child in source.iterdir():
+            _place(child, link / child.name)
+    elif not link.exists() or not (link.samefile(source) or link.stat().st_size == source.stat().st_size):
+        link.unlink(missing_ok=True)
+        try:
+            os.link(source, link)
+        except OSError:
+            partial = link.with_name(link.name + ".partial")
+            shutil.copyfile(source, partial)
+            partial.replace(link)
+
+
 class VoiceTutEngine(VoiceEngine):
     """VoiceTut-TTS by Mohammed Aly: Egyptian Arabic. Offline once the model is on the computer.
 
@@ -110,11 +135,7 @@ class VoiceTutEngine(VoiceEngine):
         folder = paths.data_dir() / "models" / "voicetut"
         folder.mkdir(parents=True, exist_ok=True)
         for source in [*model.iterdir(), sound / "audio_tokenizer"]:
-            link = folder / source.name
-            if link.is_symlink() and link.resolve() != source.resolve():
-                link.unlink()
-            if not link.exists():
-                link.symlink_to(source, target_is_directory=source.is_dir())
+            _place(source, folder / source.name)
         return folder
 
     @staticmethod
@@ -136,7 +157,7 @@ class VoiceTutEngine(VoiceEngine):
             output.flush()
             self._process = subprocess.Popen(
                 [*self.command, str(folder), mode], cwd=root, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                stderr=output, text=True, encoding="utf-8")
+                stderr=output, text=True, encoding="utf-8", env={**os.environ, "PYTHONUTF8": "1"})
         self._mode = mode
         ready = self._read()
         self.sample_rate = ready["rate"]
@@ -197,7 +218,7 @@ class VoiceTutEngine(VoiceEngine):
                 self._process = None
 
     def _record(self, text, voice, steps):
-        with tempfile.TemporaryDirectory(prefix="masri-voice-") as folder:
+        with tempfile.TemporaryDirectory(prefix="masri-voice-", ignore_cleanup_errors=True) as folder:
             out = Path(folder) / "a.npy"
             self._process.stdin.write(json.dumps(
                 {"text": text, "voice": voice, "out": str(out), "steps": steps, "sample": clones.sample(voice)}) + "\n")

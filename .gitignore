@@ -12,3 +12,6 @@ assets/voices/
 dist/
 build/
 *.dmg
+*.exe
+stage/
+stage.tar
