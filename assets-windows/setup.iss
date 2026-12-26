@@ -38,6 +38,7 @@ Type: filesandordirs; Name: "{app}\app"
 
 [Files]
 Source: "..\stage\*"; DestDir: "{app}\app"; Flags: recursesubdirs ignoreversion
+Source: "runtime.py"; DestDir: "{app}"; Flags: ignoreversion
 Source: "install.ps1"; DestDir: "{app}"; Flags: ignoreversion
 Source: "start.cmd"; DestDir: "{app}"; Flags: ignoreversion
 Source: "icon.ico"; DestDir: "{app}"; Flags: ignoreversion

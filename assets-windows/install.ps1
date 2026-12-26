@@ -50,8 +50,9 @@ try {
     & $Uv pip sync --python $Python --require-hashes --only-binary :all: (Join-Path $Program 'app\requirements-windows.lock')
     Check 'The libraries could not be installed. If the app is open, close it, then run the setup again.'
     # Microsoft's runtime files sit beside Python, so nothing extra has to be installed on the PC.
-    $base = (& $Python -c 'import sys; print(sys.base_prefix)')
-    Copy-Item -Path (Join-Path $Program 'env\Scripts\msvcp140*.dll'), (Join-Path $Program 'env\Scripts\vcruntime140*.dll'), (Join-Path $Program 'env\Scripts\concrt140.dll') -Destination $base -Force
+    # Python copies them itself: folder names in Arabic get damaged on the way through this window.
+    & $Python (Join-Path $Program 'runtime.py')
+    Check 'Microsoft runtime files could not be copied. If the app is open, close it, then run the setup again.'
 
     if (-not $SkipVoice) {
         Step '3 of 3: downloading the Egyptian voices (about 3.2 GB, only once)'
