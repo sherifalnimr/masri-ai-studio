@@ -3,7 +3,10 @@
 param([switch]$SkipVoice)
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
+# A newer PowerShell can leave its own module folders behind, which this version cannot use.
+$env:PSModulePath = "$env:ProgramFiles\WindowsPowerShell\Modules;$env:SystemRoot\System32\WindowsPowerShell\v1.0\Modules"
 $Program = $PSScriptRoot
+try { Start-Transcript -LiteralPath (Join-Path $Program 'install-log.txt') -Force | Out-Null } catch { }
 $UvUrl = 'https://files.pythonhosted.org/packages/bf/58/06a44d31faa6c149eb8ff52b5f8788a1a7ab49a99600d648c49c96d0f53d/uv-0.14.0-py3-none-win_amd64.whl'
 $UvSha = 'bf2aa77b0798ddc74520593c4a89f37deca603761eec08a792587a934f42ecb3'
 $Work = Join-Path $Program 'download'

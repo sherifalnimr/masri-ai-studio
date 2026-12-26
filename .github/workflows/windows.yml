@@ -31,7 +31,7 @@ jobs:
           if ($p.ExitCode -ne 0) { Get-Content "$env:RUNNER_TEMP\setup.log" -Tail 60 }
           Get-ChildItem $program
           if ($p.ExitCode -ne 0 -or -not (Test-Path "$program\ready")) {
-            powershell -NoProfile -ExecutionPolicy Bypass -File "$program\install.ps1"; exit 1
+            Get-Content "$program\install-log.txt" -Tail 40; exit 1
           }
       - name: Check that Microsoft's runtime comes with the app
         run: |
