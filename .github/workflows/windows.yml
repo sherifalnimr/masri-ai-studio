@@ -77,3 +77,11 @@ jobs:
         with:
           name: Masri-AI-Studio-Setup
           path: Masri-AI-Studio-Setup.exe
+      - name: Publish the release
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --title "Masri AI Studio ${GITHUB_REF_NAME#v}" --notes-file assets-mac/read-me-first.txt || true
+          gh release upload "$GITHUB_REF_NAME" Masri-AI-Studio-Setup.exe --clobber

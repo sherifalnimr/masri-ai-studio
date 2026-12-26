@@ -49,8 +49,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" Masri-AI-Studio.dmg --clobber
-          else
-            gh release create "$GITHUB_REF_NAME" Masri-AI-Studio.dmg --title "Masri AI Studio ${GITHUB_REF_NAME#v}" --notes-file assets-mac/read-me-first.txt
-          fi
+          gh release create "$GITHUB_REF_NAME" --title "Masri AI Studio ${GITHUB_REF_NAME#v}" --notes-file assets-mac/read-me-first.txt || true
+          gh release upload "$GITHUB_REF_NAME" Masri-AI-Studio.dmg --clobber
